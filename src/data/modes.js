@@ -1,0 +1,87 @@
+// Every mode is described by data. The shared engine (useGameEngine) reads
+// `config`, and a mode component decides what a "question" looks like.
+// To add a new mode: add an entry here + a component in src/modes and register
+// it in src/modes/index.js.
+export const MODES = {
+  arcade: {
+    id: 'arcade',
+    name: 'Arcade',
+    tagline: 'Survive. +1s for every hit, -3s for every miss. Each answer becomes the next first number.',
+    rules: 'Start with 30 seconds. Correct answers add time, mistakes cost time. Your last answer starts the next question.',
+    config: { startTime: 30, maxTime: 30, bonus: 1, penalty: 3 },
+    chain: true,
+    hints: true,
+    skips: true,
+  },
+  timeattack: {
+    id: 'timeattack',
+    name: 'Time Attack',
+    tagline: '60 seconds on the clock. No bonus time. Beat your record.',
+    rules: 'Exactly 60 seconds, no time bonuses. A mistake breaks your streak and costs 2 seconds.',
+    config: { startTime: 60, maxTime: 60, bonus: 0, penalty: 2 },
+    chain: false,
+    hints: true,
+    skips: true,
+  },
+  operator: {
+    id: 'operator',
+    name: 'Missing Operator',
+    tagline: 'Which sign fits? Pick the operator that makes the equation true.',
+    rules: 'You see something like 7 ? 3 = 21. Press the right operator (or use the keys + - * /). 30 seconds, +1s per hit, -3s per miss.',
+    config: { startTime: 30, maxTime: 30, bonus: 1, penalty: 3 },
+    hints: true,
+    skips: true,
+  },
+  zen: {
+    id: 'zen',
+    name: 'Zen',
+    tagline: 'No penalty for mistakes. Calm practice, 90 seconds, just you and the numbers.',
+    rules: 'A relaxed round: mistakes cost no time and answers add no time. 90 seconds. Good for warming up or learning new difficulty levels without pressure.',
+    config: { startTime: 90, maxTime: 90, bonus: 0, penalty: 0 },
+    chain: true,
+    hints: true,
+    skips: true,
+  },
+  review: {
+    id: 'review',
+    name: 'Fix My Mistakes',
+    tagline: 'Practice the exact sums you got wrong before. Get one right 3 times in a row and it is gone.',
+    rules: 'Questions come from your own mistakes (most-missed first). Three correct answers in a row retire a mistake. 45 seconds, +1s per hit, -2s per miss. No mistakes saved yet? You get normal questions.',
+    config: { startTime: 45, maxTime: 45, bonus: 1, penalty: 2 },
+    chain: false,
+    review: true,
+    hints: true,
+    skips: true,
+  },
+  daily: {
+    id: 'daily',
+    name: 'Daily Challenge',
+    tagline: 'Same questions for everyone today. First run pays 50 coins and builds your day streak.',
+    rules: 'Today every player gets the same 45-second run (same questions in the same order). No skips and no hints. Your first run of the day pays 50 coins and keeps your day streak alive.',
+    config: { startTime: 45, maxTime: 45, bonus: 1, penalty: 3 },
+    chain: false,
+    seeded: true,
+    hints: false,
+    skips: false,
+  },
+  quiz: {
+    id: 'quiz',
+    name: 'Quiz Mix',
+    tagline: 'Mixed questions, 4 choices: sequences, percents, primes, squares, and more.',
+    rules: 'Every question is different: missing numbers, sequences, percents, squares, primes, the largest expression. Pick one of 4 answers (keys 1-4). 30 seconds, +1s per hit, -3s per miss.',
+    config: { startTime: 30, maxTime: 30, bonus: 1, penalty: 3 },
+    hints: true,
+    skips: true,
+  },
+  falling: {
+    id: 'falling',
+    name: 'Falling Numbers',
+    tagline: 'Equations rain down. Solve the lowest one before it hits the floor.',
+    rules: 'Type the answer to any falling equation. The lowest matching one is cleared. A block that hits the floor costs 3 seconds. Time Freeze stops the rain too.',
+    config: { startTime: 30, maxTime: 40, bonus: 1, penalty: 3 },
+    hints: false,
+    skips: true,
+  },
+}
+
+export const MODE_LIST = [MODES.daily, MODES.arcade, MODES.timeattack, MODES.operator, MODES.quiz, MODES.falling, MODES.zen, MODES.review]

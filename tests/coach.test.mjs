@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict'
+import { explainMistake } from '../src/utils/coach.js'
+const e = (text, yours) => explainMistake({ text, yours })
+assert.match(e('37 + 19 = 56', '55').why, /Off by just 1/)
+assert.match(e('37 + 19 = 56', '66').why, /exactly 10/)
+assert.match(e('37 + 19 = 56', '65').why, /right digits/)
+assert.match(e('37 + 19 = 56', '703').why, /sign was \+/)   // 37 × 19
+assert.match(e('50 − 12 = 38', '-38').why, /sign|other way/)
+assert.match(e('50 − 12 = 38', '-38').why, /sign|other way/)
+assert.match(e('20 − 17 = 3', '-3').why, /sign|other way/)
+assert.match(e('30 − 20 = 10', '-10').why, /sign|other way/)
+assert.equal(e('37 + 19 = 56', 'missed').lesson, 'round-up')
+assert.match(e('37 + 19 = 56', 'missed').why, /floor/)
+assert.match(e('8 + 3 = 11', '8 × 3').why, /8 × 3 = 24/)
+assert.match(e('8 × 3 = 24', '8 + 3').why, /8 \+ 3 = 11/)
+assert.match(e('46 × 11 = 506', '416').why, /too/)
+assert.equal(e('25 × 25 = 625', '600').lesson, 'squares-5')
+assert.equal(e('96 × 97 = 9312', '9000').lesson, 'near-100')
+assert.match(e('garbage', '5').why, /got away/)
+console.log('coach ok')

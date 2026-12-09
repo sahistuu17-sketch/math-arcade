@@ -1,8 +1,172 @@
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&display=swap');
 @import "tailwindcss";
+
+@theme {
+  --font-sans: "Bricolage Grotesque", system-ui, sans-serif;
+}
+
+/* Theme colors are set as CSS variables on the app root (see App.jsx) */
+@theme inline {
+  --color-ink: var(--ink);
+  --color-paper: var(--paper);
+  --color-danger: var(--danger);
+  --color-tier: var(--tier);
+}
+
+html, body {
+  margin: 0;
+  min-height: 100%;
+  overscroll-behavior: none;
+}
+
+@layer base {
+  button {
+    font-family: inherit;
+  }
+
+  /* Keyboard focus ring. Text fields opt out (outline-none) and show focus with a shifted shadow. */
+  :focus-visible {
+    outline: 4px solid var(--danger);
+    outline-offset: 3px;
+  }
+}
 
 @keyframes shake {
   0%, 100% { transform: translateX(0); }
-  25% { transform: translateX(-8px); }
-  75% { transform: translateX(8px); }
+  25% { transform: translateX(-10px); }
+  75% { transform: translateX(10px); }
 }
 .shake { animation: shake 0.3s; }
+
+@keyframes stamp {
+  0% { transform: scale(1.12) rotate(-2deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+.stamp { animation: stamp 0.18s ease-out; }
+
+@keyframes urgent {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+.urgent { animation: urgent 0.5s infinite; }
+
+@keyframes floatup {
+  0% { opacity: 0; transform: translateY(8px) scale(0.8); }
+  15% { opacity: 1; transform: translateY(0) scale(1.1); }
+  100% { opacity: 0; transform: translateY(-16px) scale(1); }
+}
+.floatup { animation: floatup 0.9s ease-out forwards; }
+
+@keyframes pop {
+  0% { transform: scale(0.85); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.pop { animation: pop 0.2s ease-out; }
+
+@keyframes stripes {
+  to { background-position: 39.6px 0; }
+}
+.fever-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.16;
+  background-image: repeating-linear-gradient(-45deg, var(--ink) 0 14px, transparent 14px 28px);
+  animation: stripes 0.9s linear infinite;
+}
+
+@keyframes marquee {
+  to { transform: translateX(-50%); }
+}
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee 28s linear infinite;
+}
+
+@keyframes feverpulse {
+  0%, 100% { transform: rotate(-3deg) scale(1); }
+  50% { transform: rotate(-3deg) scale(1.08); }
+}
+.feverpulse { animation: feverpulse 0.6s infinite; }
+
+@keyframes blockin {
+  from { opacity: 0; transform: scale(0.8); }
+  to { opacity: 1; transform: scale(1); }
+}
+.blockin { animation: blockin 0.15s ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  .shake, .stamp, .urgent, .floatup, .pop, .fever-overlay, .marquee-track, .feverpulse, .blockin, .hy-dots, .hy-stripes, .hy-rings, .hy-spin, .hy-spin-rev, .hy-tunnel, .banner, .edge-glow, .flame, .boss-card, .boss-tag, .bump, .xpfill {
+    animation: none;
+  }
+}
+
+/* ---------- Hypnotic backgrounds (see ui/Hypno.jsx) ---------- */
+.hypno { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+.hy-dots {
+  position: absolute; inset: -40px; opacity: 0.12;
+  background-image: radial-gradient(var(--ink) 22%, transparent 24%);
+  background-size: 28px 28px;
+  animation: hydrift 6s linear infinite;
+}
+@keyframes hydrift { to { transform: translate(28px, 28px); } }
+.hy-stripes {
+  position: absolute; inset: -60px; opacity: 0.14;
+  background-image: repeating-linear-gradient(-45deg, var(--ink) 0 18px, transparent 18px 36px);
+  animation: hydrift2 1.6s linear infinite;
+}
+@keyframes hydrift2 { to { transform: translate(51px, 0); } }
+.hy-rings {
+  position: absolute; left: 50%; top: 50%; width: 220vmax; height: 220vmax; margin: -110vmax 0 0 -110vmax; opacity: 0.16;
+  background: repeating-radial-gradient(circle at center, var(--ink) 0 22px, transparent 22px 56px);
+  animation: hyzoom 2.4s linear infinite;
+}
+.hy-rings-fast { animation-duration: 1.2s; opacity: 0.12; }
+@keyframes hyzoom { from { transform: scale(1); } to { transform: scale(1.4); } }
+.hy-spin, .hy-spin-rev { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hy-spin { animation: hyspin 9s linear infinite; }
+.hy-spin-rev { animation: hyspin 14s linear infinite reverse; }
+@keyframes hyspin { to { transform: rotate(360deg); } }
+.hy-op-m { opacity: 0.16; }
+.hy-op-h { opacity: 0.22; }
+.hy-tunnel { position: absolute; inset: 0; animation: hyhue 6s linear infinite; }
+@keyframes hyhue { to { filter: hue-rotate(360deg); } }
+.hy-vignette { position: absolute; inset: 0; background: radial-gradient(circle at center, transparent 45%, color-mix(in srgb, var(--ink) 22%, transparent) 130%); }
+
+/* ---------- Streak spectacle ---------- */
+.banner-wrap { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; pointer-events: none; }
+.banner {
+  font-size: clamp(3rem, 14vw, 11rem); font-weight: 800; letter-spacing: -0.04em; line-height: 0.9;
+  padding: 0.1em 0.3em; color: var(--paper); background: var(--ink); border: 6px solid var(--ink);
+  box-shadow: 14px 14px 0 0 var(--danger);
+  animation: slam 1.5s cubic-bezier(.2,1.4,.3,1) forwards;
+}
+@keyframes slam {
+  0% { transform: scale(3) rotate(-14deg); opacity: 0; }
+  14% { transform: scale(1) rotate(-4deg); opacity: 1; }
+  22% { transform: scale(1.12) rotate(-4deg); }
+  30% { transform: scale(1) rotate(-4deg); }
+  80% { transform: scale(1) rotate(-4deg); opacity: 1; }
+  100% { transform: scale(0.6) rotate(-4deg) translateY(-40px); opacity: 0; }
+}
+.edge-glow { position: fixed; inset: 0; z-index: 30; pointer-events: none; animation: edgepulse 0.9s ease-in-out infinite; }
+@keyframes edgepulse {
+  0%, 100% { box-shadow: inset 0 0 40px 6px color-mix(in srgb, var(--danger) 55%, transparent); }
+  50% { box-shadow: inset 0 0 90px 22px color-mix(in srgb, var(--danger) 85%, transparent); }
+}
+.streak-num { display: inline-block; transition: transform 0.15s; }
+@keyframes bump { 0% { transform: scale(1.7) rotate(-8deg); } 100% { transform: scale(1) rotate(0); } }
+.bump { animation: bump 0.25s ease-out; }
+@keyframes flame { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-4px) scale(1.12); } }
+.flame { display: inline-block; animation: flame 0.5s infinite; }
+@keyframes goldshine { 0% { background-position: 0 0; } 100% { background-position: 200% 0; } }
+.boss-card {
+  background: linear-gradient(110deg, #ffd60a 0 40%, #fff6b0 50%, #ffd60a 60% 100%) 0 0 / 200% 100%;
+  animation: goldshine 2s linear infinite;
+  color: #000;
+}
+@keyframes bosspulse { 0%, 100% { transform: rotate(-3deg) scale(1); } 50% { transform: rotate(-3deg) scale(1.1); } }
+.boss-tag { animation: bosspulse 0.7s infinite; }
+@keyframes xpfill { from { width: 0; } }
+.xpfill { animation: xpfill 0.9s ease-out; }
