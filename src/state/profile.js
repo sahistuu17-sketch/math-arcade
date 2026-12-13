@@ -9,6 +9,7 @@ const DEFAULTS = {
   coins: 100,
   xp: 0,
   weak: {},
+  runs: [],
   challenge: { date: null, best: 0, streak: 0, last: null },
   missions: { date: null, progress: {}, claimed: {} },
   inventory: { sounds: ['chip'], themes: ['sunrise'] },
@@ -19,7 +20,7 @@ const DEFAULTS = {
   achievements: {},
   lessons: {},
   ads: { date: null, count: 0 },
-  settings: { sfx: true, music: true, haptics: true },
+  settings: { sfx: true, music: true, haptics: true, lang: typeof navigator !== 'undefined' && /^ro/i.test(navigator.language || '') ? 'ro' : 'en', seenTutorial: false },
 }
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
@@ -125,6 +126,10 @@ export function consumePowerup(id) {
   if ((state.powerups[id] || 0) <= 0) return false
   set({ ...state, powerups: { ...state.powerups, [id]: state.powerups[id] - 1 } })
   return true
+}
+
+export function setSetting(key, value) {
+  set({ ...state, settings: { ...state.settings, [key]: value } })
 }
 
 export function toggleSetting(key) {
@@ -263,6 +268,7 @@ export function recordRound(r) {
     ...prev,
     coins: prev.coins + r.coins + levelCoins,
     xp: prev.xp + roundXp(r),
+    runs: r.score > 0 ? [...prev.runs, { mode: r.modeId, score: r.score, date: localDate() }].sort((a, b) => b.score - a.score).slice(0, 60) : prev.runs,
     missions: { ...cur, progress },
     stats: {
       ...prev.stats,

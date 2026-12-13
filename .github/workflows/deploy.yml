@@ -1,3 +1,4 @@
+# Publishes the game on GitHub Pages every time you push to the main branch.
 name: Deploy to GitHub Pages
 
 on:

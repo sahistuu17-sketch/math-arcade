@@ -267,3 +267,123 @@ export function questionFromFact(key) {
   const y = Number(b)
   return { text: `${x} ${op} ${y}`, answer: applyOp(x, y, op), op, a: x, b: y, review: true }
 }
+
+// ---------- School pack: fractions & percents, equations, geometry (4 choices each) ----------
+const gcd = (a, b) => (b ? gcd(b, a % b) : a)
+
+function textChoice(prompt, answer, wrongs, extra = {}) {
+  const set = []
+  for (const w of wrongs) if (w !== answer && !set.includes(w)) set.push(w)
+  const options = shuffle([answer, ...set.slice(0, 3)])
+  return { prompt, options, correct: options.indexOf(answer), answer, coachText: `${prompt} = ${answer}`, kind: 'school', ...extra }
+}
+
+export function generateFractionQuestion(level = 1) {
+  const kind = pick(level >= 2 ? ['of', 'simplify', 'add', 'percent', 'compare'] : ['of', 'simplify', 'percent'])
+  if (kind === 'of') {
+    const d = pick([2, 3, 4, 5, 6, 8, 10])
+    const n = rand(1, d - 1)
+    const unit = rand(2, 5 + level * 3)
+    const base = d * unit
+    const ans = (base * n) / d
+    return numeric(`${n}/${d} of ${base} = ?`, ans, [base / d, ans + unit, base - ans])
+  }
+  if (kind === 'simplify') {
+    const k = rand(2, 6)
+    const d0 = pick([2, 3, 4, 5, 7, 8, 9])
+    const n0 = rand(1, d0 - 1)
+    const g = gcd(n0, d0)
+    const n = n0 / g
+    const d = d0 / g
+    const ans = `${n}/${d}`
+    return textChoice(`Simplify ${n * k * 1}/${d * k}`, ans, [`${n + 1}/${d}`, `${n}/${d + 1}`, `${d}/${n}`, `${n * 2}/${d * 2}`])
+  }
+  if (kind === 'add') {
+    const d = pick([4, 5, 6, 8, 10])
+    const a = rand(1, d - 2)
+    const b = rand(1, d - 1 - a)
+    const ans = `${a + b}/${d}`
+    return textChoice(`${a}/${d} + ${b}/${d} = ?`, ans, [`${a + b}/${d * 2}`, `${a * b}/${d}`, `${a + b + 1}/${d}`, `${a + b}/${d + 1}`])
+  }
+  if (kind === 'percent') {
+    const pct = pick(level >= 2 ? [5, 10, 15, 20, 25, 30, 40, 50, 75] : [10, 20, 25, 50])
+    const base = pick([20, 40, 60, 80, 100, 120, 200, 400])
+    const ans = (base * pct) / 100
+    return numeric(`${pct}% of ${base} = ?`, ans, [base / 10, ans + 10, base - ans])
+  }
+  // compare: which fraction is the largest?
+  const fr = []
+  let guard = 0
+  while (fr.length < 4 && guard++ < 100) {
+    const d = rand(2, 9)
+    const n = rand(1, d - 1)
+    const v = n / d
+    if (!fr.some((f) => Math.abs(f.v - v) < 1e-9)) fr.push({ t: `${n}/${d}`, v })
+  }
+  const best = fr.reduce((m, f) => (f.v > m.v ? f : m))
+  const options = shuffle(fr.map((f) => f.t))
+  return { prompt: 'Which fraction is the largest?', options, correct: options.indexOf(best.t), answer: best.t, coachText: `largest: ${best.t}`, kind: 'school' }
+}
+
+export function generateEquationQuestion(level = 1) {
+  const x = rand(2, 5 + level * 3)
+  const kind = pick(level >= 2 ? ['ax+b', 'ax-b', 'x/a', 'two'] : ['ax+b', 'x+b'])
+  let prompt
+  if (kind === 'x+b') {
+    const b = rand(2, 15)
+    prompt = `x + ${b} = ${x + b}`
+  } else if (kind === 'ax+b') {
+    const a = rand(2, 4 + level)
+    const b = rand(1, 15)
+    prompt = `${a}x + ${b} = ${a * x + b}`
+  } else if (kind === 'ax-b') {
+    const a = rand(2, 4 + level)
+    const b = rand(1, a * x - 1)
+    prompt = `${a}x − ${b} = ${a * x - b}`
+  } else if (kind === 'x/a') {
+    const a = rand(2, 6)
+    prompt = `x ÷ ${a} = ${x}`
+    return numeric(`${prompt}  →  x = ?`, x * a, [x + a, x - a, x * a + a])
+  } else {
+    const a = rand(2, 4)
+    const b = rand(1, 5)
+    prompt = `${a}x = x + ${(a - 1) * x}`
+  }
+  return numeric(`${prompt}  →  x = ?`, x, [x + 1, x - 1, x + 2, x * 2])
+}
+
+// Geometry: a figure is drawn from `shape`
+export function generateGeometryQuestion(level = 1) {
+  const kind = pick(level >= 2 ? ['rect-area', 'rect-perim', 'tri-area', 'angle', 'square-diag-angle', 'circle'] : ['rect-area', 'rect-perim', 'angle'])
+  if (kind === 'rect-area' || kind === 'rect-perim') {
+    const w = rand(3, 6 + level * 3)
+    const h = rand(2, 5 + level * 2)
+    const q = kind === 'rect-area' ? w * h : 2 * (w + h)
+    return {
+      ...numeric(kind === 'rect-area' ? 'Area = ?' : 'Perimeter = ?', q, kind === 'rect-area' ? [2 * (w + h), w + h, q + w] : [w * h, w + h, q + 2]),
+      shape: { type: 'rect', w, h },
+      kind: 'school',
+    }
+  }
+  if (kind === 'tri-area') {
+    const b = rand(2, 5 + level * 2) * 2
+    const h = rand(3, 8 + level)
+    const q = (b * h) / 2
+    return { ...numeric('Area = ?', q, [b * h, b + h, q + h]), shape: { type: 'tri', b, h }, kind: 'school' }
+  }
+  if (kind === 'angle') {
+    const a = rand(20, 150)
+    const rest = 180 - a
+    return { ...numeric('x = ?  (straight line)', rest, [a, 90 - (a % 90), rest + 10, 360 - a]), shape: { type: 'angle', a }, kind: 'school' }
+  }
+  if (kind === 'square-diag-angle') {
+    const a = rand(30, 80)
+    const b = rand(30, 90 - 5)
+    const c = 180 - a - b
+    return { ...numeric('x = ?  (triangle)', c, [180 - a, 90 - a, c + 10]), shape: { type: 'triangle-angles', a, b }, kind: 'school' }
+  }
+  const r = rand(2, 4 + level)
+  return { ...numeric('Diameter = ?', 2 * r, [r, r * r + 1, 2 * r + 2, 3 * r]), shape: { type: 'circle', r }, kind: 'school' }
+}
+
+export const SCHOOL_GENERATORS = { fractions: generateFractionQuestion, equations: generateEquationQuestion, geometry: generateGeometryQuestion }

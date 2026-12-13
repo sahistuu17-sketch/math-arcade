@@ -32,6 +32,47 @@ export const MODES = {
     hints: true,
     skips: true,
   },
+  fractions: {
+    id: 'fractions',
+    name: 'Fractions & Percents',
+    tagline: 'A fraction of a number, simplify, add, compare, percents. 4 choices.',
+    rules: 'School pack: fractions of a number, simplifying, adding fractions, comparing them and percents. Pick one of 4 answers (keys 1-4). 40 seconds, +1s per hit, -2s per miss.',
+    config: { startTime: 40, maxTime: 40, bonus: 1, penalty: 2 },
+    gen: 'fractions',
+    hints: true,
+    skips: true,
+  },
+  equations: {
+    id: 'equations',
+    name: 'Equations',
+    tagline: 'Find x. From x + 5 = 12 up to 4x - 3 = 21. 4 choices.',
+    rules: 'School pack: find x in simple equations, getting harder as you go. Pick one of 4 answers (keys 1-4). 40 seconds, +1s per hit, -2s per miss.',
+    config: { startTime: 40, maxTime: 40, bonus: 1, penalty: 2 },
+    gen: 'equations',
+    hints: true,
+    skips: true,
+  },
+  geometry: {
+    id: 'geometry',
+    name: 'Geometry',
+    tagline: 'Areas, perimeters, angles and circles, with the figure drawn for you.',
+    rules: 'School pack: every question shows its figure. Areas and perimeters of rectangles and triangles, angles on a line and in a triangle, circles. Pick one of 4 answers (keys 1-4). 45 seconds, +1s per hit, -2s per miss.',
+    config: { startTime: 45, maxTime: 45, bonus: 1, penalty: 2 },
+    gen: 'geometry',
+    hints: true,
+    skips: true,
+  },
+  duel: {
+    id: 'duel',
+    name: 'Rival Duel',
+    tagline: 'Race a computer rival. Score more than it does in 45 seconds to win coins.',
+    rules: 'You and a rival get 45 seconds. Pick how fast the rival is. If your score ends higher you win coins (more for harder rivals). Mistakes cost 2 seconds.',
+    config: { startTime: 45, maxTime: 45, bonus: 0, penalty: 2 },
+    chain: false,
+    rival: true,
+    hints: false,
+    skips: true,
+  },
   zen: {
     id: 'zen',
     name: 'Zen',
@@ -84,4 +125,4 @@ export const MODES = {
   },
 }
 
-export const MODE_LIST = [MODES.daily, MODES.arcade, MODES.timeattack, MODES.operator, MODES.quiz, MODES.falling, MODES.zen, MODES.review]
+export const MODE_LIST = [MODES.daily, MODES.arcade, MODES.timeattack, MODES.operator, MODES.quiz, MODES.falling, MODES.fractions, MODES.equations, MODES.geometry, MODES.duel, MODES.zen, MODES.review]

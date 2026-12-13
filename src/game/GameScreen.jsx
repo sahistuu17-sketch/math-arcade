@@ -1,21 +1,27 @@
+import { useT } from '../i18n.js'
 import { explainMistake, lessonTitle } from '../utils/coach.js'
 import { useEffect, useRef, useState } from 'react'
 import { MODES } from '../data/modes.js'
 import { MODE_COMPONENTS } from '../modes/index.js'
-import { consumePowerup, recordRound, useProfile } from '../state/profile.js'
+import { addCoins, consumePowerup, localDate, recordRound, setSetting, useProfile } from '../state/profile.js'
 import { play } from '../utils/audio.js'
 import { btn, btnPrimary, btnSmall, slab, tag } from '../ui/styles.js'
+import { RIVALS, useRival } from './useRival.js'
+import { onlineEnabled, submitScore } from '../online/leaderboard.js'
+import Badge from '../ui/Badge.jsx'
 import Hypno from '../ui/Hypno.jsx'
 import { levelInfo } from '../state/profile.js'
 import { MILESTONES, getMultiplier, useGameEngine } from './useGameEngine.js'
 
 export default function GameScreen({ modeId, theme, onExit }) {
+  const t = useT()
   const mode = MODES[modeId]
   const profile = useProfile()
   const [phase, setPhase] = useState('ready')
   const [wantDouble, setWantDouble] = useState(false)
   const [doubleActive, setDoubleActive] = useState(false)
   const [roundKey, setRoundKey] = useState(0)
+  const [rivalIdx, setRivalIdx] = useState(1)
 
   function start() {
     play('click')
@@ -29,11 +35,23 @@ export default function GameScreen({ modeId, theme, onExit }) {
       <div className="min-h-screen bg-tier font-sans text-ink" style={{ '--tier': theme.bgs[0] }}>
         <div className="mx-auto flex min-h-screen max-w-4xl flex-col justify-center gap-6 px-5 py-8">
           <div className={`${slab} pop p-6 sm:p-8`}>
-            <h1 className="text-5xl font-extrabold tracking-tight sm:text-6xl">{mode.name}</h1>
-            <p className="mt-4 text-xl font-medium leading-snug">{mode.rules}</p>
+            <h1 className="text-5xl font-extrabold tracking-tight sm:text-6xl">{t(mode.name)}</h1>
+            <p className="mt-4 text-xl font-medium leading-snug">{t(mode.rules)}</p>
             <p className="mt-4 text-lg font-medium">
-              Your best: <span className="font-extrabold">{best}</span>
+              {t('Your best:')} <span className="font-extrabold">{best}</span>
             </p>
+            {mode.rival && (
+              <div className="mt-5">
+                <p className="text-lg font-extrabold">{t('Choose your rival')}</p>
+                <div className="mt-2 flex flex-wrap gap-3">
+                  {RIVALS.map((r, i) => (
+                    <button key={r.name} type="button" aria-pressed={rivalIdx === i} onClick={() => setRivalIdx(i)} className={`${btn} ${rivalIdx === i ? 'bg-ink! text-paper!' : ''}`}>
+                      {r.name} · +{r.reward}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             {profile.powerups.double > 0 && (
               <button
                 type="button"
@@ -41,20 +59,20 @@ export default function GameScreen({ modeId, theme, onExit }) {
                 aria-pressed={wantDouble}
                 className={`${btn} mt-5 ${wantDouble ? 'bg-ink! text-paper!' : ''}`}
               >
-                Double coins this round ({profile.powerups.double} left)
+                {t('Double coins this round ({n} left)', { n: profile.powerups.double })}
               </button>
             )}
           </div>
           <div className="flex flex-wrap gap-4">
             <button type="button" onClick={start} className={`${btnPrimary} flex-1`}>
-              Start
+              {t('Start')}
             </button>
             <button type="button" onClick={onExit} className={btn}>
-              Back
+              {t('Back')}
             </button>
           </div>
           <p className="text-base font-medium">
-            Shortcuts during the round: F freezes time, S skips, H gives a hint.
+            {t('Shortcuts during the round: F freezes time, S skips, H gives a hint.')}
           </p>
         </div>
       </div>
@@ -69,6 +87,7 @@ export default function GameScreen({ modeId, theme, onExit }) {
       soundPack={profile.equipped.sound}
       musicTrack={profile.equipped.music}
       doubleActive={doubleActive}
+      rivalIdx={rivalIdx}
       onExit={onExit}
       onAgain={() => {
         setDoubleActive(false)
@@ -78,7 +97,8 @@ export default function GameScreen({ modeId, theme, onExit }) {
   )
 }
 
-function Round({ mode, theme, soundPack, musicTrack, doubleActive, onExit, onAgain }) {
+function Round({ mode, theme, soundPack, musicTrack, doubleActive, rivalIdx, onExit, onAgain }) {
+  const t = useT()
   const profile = useProfile()
   const bestScore = profile.stats.best[mode.id] || 0
   const [bestAtStart] = useState(bestScore)
@@ -88,6 +108,18 @@ function Round({ mode, theme, soundPack, musicTrack, doubleActive, onExit, onAga
   const recorded = useRef(false)
 
   const coins = (engine.correct + engine.bonusCoins) * (doubleActive ? 2 : 1)
+
+  const rival = mode.rival ? RIVALS[rivalIdx] : null
+  const rivalScore = useRival(Boolean(rival) && !engine.isOver, rival)
+  const duel = rival ? { name: rival.name, score: rivalScore, won: engine.score > rivalScore, reward: rival.reward } : null
+  const paid = useRef(false)
+  useEffect(() => {
+    if (engine.isOver && duel?.won && !paid.current) {
+      paid.current = true
+      addCoins(duel.reward)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [engine.isOver])
 
   // Save the finished round exactly once
   useEffect(() => {
@@ -132,19 +164,19 @@ function Round({ mode, theme, soundPack, musicTrack, doubleActive, onExit, onAga
   const powerups = (
     <div className="flex flex-wrap items-center gap-3">
       <button type="button" className={btnSmall} onClick={engine.activateFreeze} disabled={engine.isOver || engine.frozen || profile.powerups.freeze <= 0} title="Shortcut: F">
-        Freeze ×{profile.powerups.freeze}
+        {t('Freeze ×{n}', { n: profile.powerups.freeze })}
       </button>
       {mode.skips && (
         <button type="button" className={btnSmall} onClick={engine.activateSkip} disabled={engine.isOver || profile.powerups.skip <= 0} title="Shortcut: S">
-          Skip ×{profile.powerups.skip}
+          {t('Skip ×{n}', { n: profile.powerups.skip })}
         </button>
       )}
       {mode.hints && (
         <button type="button" className={btnSmall} onClick={engine.activateHint} disabled={engine.isOver || profile.powerups.hint <= 0} title="Shortcut: H">
-          Hint ×{profile.powerups.hint}
+          {t('Hint ×{n}', { n: profile.powerups.hint })}
         </button>
       )}
-      {engine.frozen && <span className={`${tag} text-base font-extrabold`}>Time frozen</span>}
+      {engine.frozen && <span className={`${tag} text-base font-extrabold`}>{t('Time frozen')}</span>}
     </div>
   )
 
@@ -159,9 +191,9 @@ function Round({ mode, theme, soundPack, musicTrack, doubleActive, onExit, onAga
       {engine.milestone && playing && (
         <div className="banner-wrap" aria-live="assertive">
           <div key={engine.milestone.id} className="banner">
-            {engine.milestone.text}
+            {t(engine.milestone.text)}
             <span className="mt-2 block text-[0.28em] tracking-normal">
-              {engine.milestone.streak} IN A ROW · ×{getMultiplier(engine.milestone.streak)} POINTS
+              {t('{n} IN A ROW · ×{m} POINTS', { n: engine.milestone.streak, m: getMultiplier(engine.milestone.streak) })}
             </span>
           </div>
         </div>
@@ -200,14 +232,14 @@ function Round({ mode, theme, soundPack, musicTrack, doubleActive, onExit, onAga
             {playing ? (
               <ModeComponent engine={engine} mode={mode} />
             ) : (
-              <Over engine={engine} result={result} coins={coins} doubleActive={doubleActive} onAgain={onAgain} onExit={onExit} />
+              <Over duel={duel} mode={mode} engine={engine} result={result} coins={coins} doubleActive={doubleActive} onAgain={onAgain} onExit={onExit} />
             )}
           </main>
 
           <aside className="order-first flex flex-col gap-4 lg:order-none lg:gap-5" aria-label="Round status">
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-1 lg:gap-5">
               <div className={`${tag} -rotate-1`}>
-                <p className="text-sm font-medium">Score</p>
+                <p className="text-sm font-medium">{t('Score')}</p>
                 <p key={engine.hitKey} className={`text-5xl font-extrabold leading-none tabular-nums lg:text-7xl ${engine.hitKey ? 'bump' : ''}`}>
                   {engine.score}
                 </p>
@@ -217,13 +249,13 @@ function Round({ mode, theme, soundPack, musicTrack, doubleActive, onExit, onAga
                       <div className="h-full bg-ink" style={{ width: `${bestPct}%` }} />
                     </div>
                     <p className="mt-1 text-xs font-extrabold">
-                      {engine.newBestLive ? 'NEW BEST!' : `Best: ${bestAtStart}`}
+                      {engine.newBestLive ? t('NEW BEST!') : t('Best: {n}', { n: bestAtStart })}
                     </p>
                   </div>
                 )}
               </div>
               <div className={`${tag} rotate-1 ${engine.fever ? 'feverpulse bg-danger! text-paper!' : ''}`}>
-                <p className="text-sm font-medium">Streak</p>
+                <p className="text-sm font-medium">{t('Streak')}</p>
                 <p className="flex items-baseline gap-2 font-extrabold leading-none tabular-nums">
                   <span key={engine.streak} className={`streak-num bump text-5xl lg:text-8xl`}>
                     {engine.streak}
@@ -236,18 +268,34 @@ function Round({ mode, theme, soundPack, musicTrack, doubleActive, onExit, onAga
                   ))}
                 </div>
                 <p className="mt-1 text-xs font-extrabold">
-                  {nextMilestone ? `${nextMilestone - engine.streak} to ${MILESTONES[nextMilestone]}` : 'MAX POWER'}
+                  {nextMilestone ? t('{n} to {m}', { n: nextMilestone - engine.streak, m: t(MILESTONES[nextMilestone]) }) : t('MAX POWER')}
                 </p>
               </div>
             </div>
+            {duel && (
+              <div className={`${tag} rotate-1`}>
+                <p className="flex justify-between text-sm font-extrabold">
+                  <span>{t('You')}</span>
+                  <span>{duel.name}</span>
+                </p>
+                <div className="mt-1 flex h-5 border-2 border-ink">
+                  <div className="h-full bg-ink transition-all duration-200" style={{ width: `${(engine.score / Math.max(1, engine.score + duel.score)) * 100}%` }} />
+                  <div className="h-full flex-1 bg-danger" />
+                </div>
+                <p className="mt-1 flex justify-between text-lg font-extrabold tabular-nums">
+                  <span>{engine.score}</span>
+                  <span>{duel.score}</span>
+                </p>
+              </div>
+            )}
             {engine.fever && playing && (
               <div className="feverpulse border-4 border-ink bg-danger px-3 py-2 text-center text-2xl font-extrabold text-paper shadow-[4px_4px_0_0_var(--ink)]">
-                FEVER MODE
+                {t('FEVER MODE')}
               </div>
             )}
             {powerups}
             <button type="button" className={`${btnSmall} self-start`} onClick={onExit}>
-              Quit
+              {t('Quit')}
             </button>
           </aside>
         </div>
@@ -256,7 +304,17 @@ function Round({ mode, theme, soundPack, musicTrack, doubleActive, onExit, onAga
   )
 }
 
-function Over({ engine, result, coins, doubleActive, onAgain, onExit }) {
+function Over({ duel, mode, engine, result, coins, doubleActive, onAgain, onExit }) {
+  const t = useT()
+  const [sent, setSent] = useState(null)
+  const name = useProfile().settings.name || ''
+  const canSubmit = onlineEnabled && ['daily', 'arcade', 'timeattack', 'quiz'].includes(mode.id) && engine.score > 0
+  async function send() {
+    if (!name.trim()) return
+    setSent('...')
+    const ok = await submitScore({ name, mode: mode.id, score: engine.score, day: localDate() }).catch(() => false)
+    setSent(ok ? 'ok' : 'fail')
+  }
   const profile = useProfile()
   const lv = levelInfo(profile.xp)
   useEffect(() => {
@@ -264,19 +322,25 @@ function Over({ engine, result, coins, doubleActive, onAgain, onExit }) {
   }, [result])
   return (
     <div className={`${slab} pop w-full p-6 text-center sm:p-8`}>
-      <h2 className="text-5xl font-extrabold tracking-tight sm:text-6xl">Out of time.</h2>
-      <p className="mt-3 text-3xl font-extrabold tabular-nums">{engine.score} points</p>
+      <h2 className="text-5xl font-extrabold tracking-tight sm:text-6xl">{t('Out of time.')}</h2>
+      <p className="mt-3 text-3xl font-extrabold tabular-nums">{t('{n} points', { n: engine.score })}</p>
       {result?.newBest && (
-        <p className="stamp mt-3 inline-block border-4 border-ink bg-danger px-3 py-1 text-xl font-extrabold text-paper">New best!</p>
+        <p className="stamp mt-3 inline-block border-4 border-ink bg-danger px-3 py-1 text-xl font-extrabold text-paper">{t('New best!')}</p>
+      )}
+
+      {duel && (
+        <p className={`stamp mt-4 inline-block border-4 border-ink px-3 py-1 text-2xl font-extrabold ${duel.won ? 'bg-ink text-paper' : 'bg-danger text-paper'}`}>
+          {duel.won ? t('You beat {n}! +{m} coins', { n: duel.name, m: duel.reward }) : t('{n} won this time ({a} to {b})', { n: duel.name, a: duel.score, b: engine.score })}
+        </p>
       )}
 
       <dl className="mx-auto mt-6 grid max-w-2xl grid-cols-2 gap-3 text-left sm:grid-cols-5">
         {[
-          ['Correct', engine.correct],
-          ['Mistakes', engine.wrong],
-          ['Best streak', engine.maxStreak],
-          ['Bosses', engine.bosses],
-          [doubleActive ? 'Coins ×2' : 'Coins', `+${coins}`],
+          [t('Correct'), engine.correct],
+          [t('Mistakes'), engine.wrong],
+          [t('Best streak'), engine.maxStreak],
+          [t('Bosses'), engine.bosses],
+          [doubleActive ? t('Coins ×2') : t('Coins'), `+${coins}`],
         ].map(([label, value]) => (
           <div key={label} className="border-4 border-ink p-2">
             <dt className="text-sm font-medium">{label}</dt>
@@ -288,17 +352,17 @@ function Over({ engine, result, coins, doubleActive, onAgain, onExit }) {
       {result && (
         <div className="mx-auto mt-6 max-w-md text-left">
           <p className="text-lg font-extrabold">
-            Level {lv.level} <span className="font-medium">· +{result.xp} XP</span>
+            {t('Level {n}', { n: lv.level })} <span className="font-medium">· +{result.xp} XP</span>
           </p>
           <div className="mt-1 h-5 border-4 border-ink bg-paper">
             <div className="xpfill h-full bg-ink" style={{ width: `${(lv.into / lv.need) * 100}%` }} />
           </div>
           {result.challengeCoins > 0 && (
-            <p className="mt-2 text-lg font-extrabold">Daily Challenge bonus: +{result.challengeCoins} coins</p>
+            <p className="mt-2 text-lg font-extrabold">{t('Daily Challenge bonus: +{n} coins', { n: result.challengeCoins })}</p>
           )}
           {result.leveledUp > 0 && (
             <p className="stamp mt-3 inline-block border-4 border-ink bg-danger px-3 py-1 text-xl font-extrabold text-paper">
-              LEVEL UP! You are level {result.leveledUp} · +{result.levelCoins} coins
+              {t('LEVEL UP! You are level {a} · +{b} coins', { a: result.leveledUp, b: result.levelCoins })}
             </p>
           )}
         </div>
@@ -307,11 +371,14 @@ function Over({ engine, result, coins, doubleActive, onAgain, onExit }) {
       {result?.unlocked?.length > 0 && (
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           {result.unlocked.map((a) => (
-            <div key={a.id} className={`${tag} pop text-left`}>
-              <p className="text-sm font-medium">Achievement unlocked</p>
-              <p className="text-lg font-extrabold">
-                {a.name} <span className="font-medium">+{a.reward} coins</span>
-              </p>
+            <div key={a.id} className={`${tag} pop flex items-center gap-3 text-left`}>
+              <Badge id={a.id} reward={a.reward} size={52} />
+              <div>
+                <p className="text-sm font-medium">{t('Achievement unlocked')}</p>
+                <p className="text-lg font-extrabold">
+                  {a.name} <span className="font-medium">+{a.reward} coins</span>
+                </p>
+              </div>
             </div>
           ))}
         </div>
@@ -319,7 +386,7 @@ function Over({ engine, result, coins, doubleActive, onAgain, onExit }) {
 
       {engine.mistakes.length > 0 && (
         <div className="mt-6 text-left">
-          <h3 className="text-xl font-extrabold">Coach: why you missed</h3>
+          <h3 className="text-xl font-extrabold">{t('Coach: why you missed')}</h3>
           <ul className="mt-2 space-y-4 text-lg font-medium">
             {engine.mistakes.slice(0, 5).map((m, i) => {
               const c = explainMistake(m)
@@ -343,12 +410,29 @@ function Over({ engine, result, coins, doubleActive, onAgain, onExit }) {
         </div>
       )}
 
+      {canSubmit && (
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <input
+            value={name}
+            maxLength={20}
+            onChange={(e) => setSetting('name', e.target.value)}
+            placeholder={t('Your name')}
+            aria-label={t('Your name')}
+            className="border-4 border-ink bg-paper px-3 py-2 text-lg font-extrabold text-ink outline-none"
+          />
+          <button type="button" className={btnSmall} disabled={!name.trim() || sent === 'ok' || sent === '...'} onClick={send}>
+            {sent === 'ok' ? t('Sent!') : t('Send score online')}
+          </button>
+          {sent === 'fail' && <span className="text-base font-extrabold">{t('Could not send. Try again.')}</span>}
+        </div>
+      )}
+
       <div className="mt-8 flex flex-wrap justify-center gap-4">
         <button type="button" onClick={onAgain} className={btnPrimary}>
-          Go again
+          {t('Go again')}
         </button>
         <button type="button" onClick={onExit} className={btn}>
-          Menu
+          {t('Menu')}
         </button>
       </div>
     </div>

@@ -1,15 +1,18 @@
 // Quiz Mix: mixed question types, 4 answer buttons (keys 1-4 also work).
 import { useEffect, useRef, useState } from 'react'
-import { generateBossChoice, generateMixedQuestion, levelFor } from '../utils/mathGenerator.js'
+import { SCHOOL_GENERATORS, generateBossChoice, generateMixedQuestion, levelFor } from '../utils/mathGenerator.js'
 import { slab } from '../ui/styles.js'
+import { useT } from '../i18n.js'
+import ShapeSvg from '../ui/ShapeSvg.jsx'
 import { BOSS_EVERY } from './NumericMode.jsx'
 
 const COLORS = ['#FF6FB5', '#5CF2B0', '#6C8CFF', '#FFD60A']
 
-export default function QuizMode({ engine }) {
+export default function QuizMode({ engine, mode }) {
+  const t = useT()
   const level = levelFor(engine.correct)
-  const isBoss = (engine.correct + 1) % BOSS_EVERY === 0
-  const make = (lvl, boss) => (boss ? generateBossChoice(lvl) : generateMixedQuestion(lvl))
+  const gen = SCHOOL_GENERATORS[mode.gen]
+  const make = (lvl, boss) => (gen ? gen(lvl) : boss ? generateBossChoice(lvl) : generateMixedQuestion(lvl))
   const [q, setQ] = useState(() => make(1, false))
   const [round, setRound] = useState(0)
   const [wrongIdx, setWrongIdx] = useState([])
@@ -71,8 +74,13 @@ export default function QuizMode({ engine }) {
               BOSS ×3
             </span>
           )}
-          <p className="text-5xl font-extrabold tracking-tight sm:text-7xl lg:text-8xl" aria-live="polite">
-            {q.prompt}
+          {q.shape && (
+            <div className="mb-4 flex justify-center">
+              <ShapeSvg shape={q.shape} />
+            </div>
+          )}
+          <p className={`font-extrabold tracking-tight ${q.shape ? 'text-4xl sm:text-5xl lg:text-6xl' : 'text-5xl sm:text-7xl lg:text-8xl'}`} aria-live="polite">
+            {t(q.prompt)}
           </p>
         </div>
       </div>

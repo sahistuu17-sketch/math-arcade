@@ -9,8 +9,12 @@ export const MODE_COMPONENTS = {
   timeattack: NumericMode,
   operator: OperatorMode,
   quiz: QuizMode,
+  fractions: QuizMode,
+  equations: QuizMode,
+  geometry: QuizMode,
   review: NumericMode,
   zen: NumericMode,
+  duel: NumericMode,
   daily: NumericMode,
   falling: FallingMode,
 }

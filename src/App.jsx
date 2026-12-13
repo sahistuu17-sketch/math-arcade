@@ -1,17 +1,25 @@
 import { useEffect, useState } from 'react'
 import { THEMES } from './data/themes.js'
 import GameScreen from './game/GameScreen.jsx'
+import Leaderboard from './screens/Leaderboard.jsx'
 import Learn from './screens/Learn.jsx'
 import Daily from './screens/Daily.jsx'
 import Menu from './screens/Menu.jsx'
 import Shop from './screens/Shop.jsx'
 import Stats from './screens/Stats.jsx'
-import { useProfile } from './state/profile.js'
+import Tutorial from './ui/Tutorial.jsx'
+import { setSetting, useProfile } from './state/profile.js'
 import { configureAudio, preloadAudio } from './utils/audio.js'
 
 export default function App() {
   const profile = useProfile()
   const [screen, setScreen] = useState({ name: 'menu' })
+  const [help, setHelp] = useState(false)
+  const showTutorial = help || !profile.settings.seenTutorial
+  const closeTutorial = () => {
+    setHelp(false)
+    setSetting('seenTutorial', true)
+  }
   const theme = THEMES[profile.equipped.theme] ?? THEMES.sunrise
 
   useEffect(() => {
@@ -49,6 +57,9 @@ export default function App() {
     case 'learn':
       view = <Learn onBack={toMenu} />
       break
+    case 'board':
+      view = <Leaderboard onBack={toMenu} />
+      break
     case 'stats':
       view = <Stats onBack={toMenu} />
       break
@@ -59,6 +70,7 @@ export default function App() {
           theme={theme}
           onPlay={(modeId) => setScreen({ name: 'game', modeId })}
           onNav={(name) => setScreen({ name })}
+          onHelp={() => setHelp(true)}
         />
       )
   }
@@ -66,6 +78,7 @@ export default function App() {
   return (
     <div style={vars} className="min-h-screen bg-tier">
       {view}
+      {showTutorial && <Tutorial lang={profile.settings.lang} onClose={closeTutorial} />}
     </div>
   )
 }

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { MODE_LIST } from '../data/modes.js'
 import { MUSIC_CREDIT, MUSIC_TRACKS } from '../data/music.js'
-import { rankFor, weakList, claimMission, equip, getDailyStatus, levelInfo, toggleSetting, todaysMissions } from '../state/profile.js'
+import { setSetting, rankFor, weakList, claimMission, equip, getDailyStatus, levelInfo, toggleSetting, todaysMissions } from '../state/profile.js'
 import { localDate as localDateKey } from '../state/profile.js'
 import { play, previewMusic, stopMusic } from '../utils/audio.js'
+import { useT } from '../i18n.js'
 import Hypno from '../ui/Hypno.jsx'
 import { CoinPill } from '../ui/Screen.jsx'
 import { btn, btnSmall } from '../ui/styles.js'
@@ -11,6 +12,7 @@ import { btn, btnSmall } from '../ui/styles.js'
 const CHAIN = '2 + 3 = 5  →  5 × 4 = 20  →  20 − 7 = 13  →  13 + 6 = 19  →  19 − 4 = 15  →  15 ÷ 3 = 5  →  '
 
 function MusicPicker({ selected }) {
+  const t = useT()
   const [previewing, setPreviewing] = useState(null)
 
   // Stop any preview when leaving the menu
@@ -34,29 +36,29 @@ function MusicPicker({ selected }) {
 
   return (
     <details className="border-4 border-ink bg-paper text-ink shadow-[5px_5px_0_0_var(--ink)]">
-      <summary className="cursor-pointer px-4 py-3 text-xl font-extrabold">Music for your rounds</summary>
+      <summary className="cursor-pointer px-4 py-3 text-xl font-extrabold">{t('Music for your rounds')}</summary>
       <div className="border-t-4 border-ink p-4">
         <ul role="radiogroup" aria-label="Music track" className="flex flex-col gap-3">
-          {MUSIC_TRACKS.map((t) => {
-            const isSelected = selected === t.id
+          {MUSIC_TRACKS.map((trk) => {
+            const isSelected = selected === trk.id
             return (
-              <li key={t.id} className="flex flex-wrap items-center gap-3">
+              <li key={trk.id} className="flex flex-wrap items-center gap-3">
                 <button
                   type="button"
                   role="radio"
                   aria-checked={isSelected}
-                  onClick={() => equip('music', t.id)}
+                  onClick={() => equip('music', trk.id)}
                   className={`min-w-0 flex-1 cursor-pointer border-4 border-ink px-3 py-2 text-left ${
                     isSelected ? 'bg-ink text-paper' : 'bg-paper text-ink'
                   }`}
                 >
                   <span className="block text-lg font-extrabold">
-                    {t.name} {isSelected && <span className="font-medium">(selected)</span>}
+                    {trk.name} {isSelected && <span className="font-medium">{t('(selected)')}</span>}
                   </span>
-                  <span className="block text-base font-medium">{t.desc}</span>
+                  <span className="block text-base font-medium">{trk.desc}</span>
                 </button>
-                <button type="button" className={btnSmall} onClick={() => listen(t.id)}>
-                  {previewing === t.id ? 'Stop' : 'Listen'}
+                <button type="button" className={btnSmall} onClick={() => listen(trk.id)}>
+                  {previewing === trk.id ? t('Stop') : t('Listen')}
                 </button>
               </li>
             )
@@ -79,12 +81,13 @@ function MusicPicker({ selected }) {
 }
 
 function LevelBar({ xp }) {
+  const t = useT()
   const lv = levelInfo(xp)
   return (
     <div className="border-4 border-ink bg-paper p-3 text-ink shadow-[5px_5px_0_0_var(--ink)]">
       <p className="flex items-baseline justify-between text-xl font-extrabold">
         <span>
-          Level {lv.level} · {rankFor(lv.level)}
+          {t('Level {n}', { n: lv.level })} · {rankFor(lv.level)}
         </span>
         <span className="text-base font-medium tabular-nums">
           {lv.into}/{lv.need} XP
@@ -93,17 +96,18 @@ function LevelBar({ xp }) {
       <div className="mt-2 h-5 border-4 border-ink bg-paper">
         <div className="xpfill h-full bg-ink" style={{ width: `${(lv.into / lv.need) * 100}%` }} />
       </div>
-      <p className="mt-1 text-sm font-medium">Every level up pays coins. XP comes from correct answers, streaks and bosses.</p>
+      <p className="mt-1 text-sm font-medium">{t('Every level up pays coins. XP comes from correct answers, streaks and bosses.')}</p>
     </div>
   )
 }
 
 function Missions({ profile }) {
+  const t = useT()
   const list = todaysMissions()
   const cur = profile.missions.date === localDateKey() ? profile.missions : { progress: {}, claimed: {} }
   return (
     <section aria-label="Daily missions" className="border-4 border-ink bg-paper p-3 text-ink shadow-[5px_5px_0_0_var(--ink)]">
-      <h2 className="text-xl font-extrabold">Today's missions</h2>
+      <h2 className="text-xl font-extrabold">{t("Today's missions")}</h2>
       <ul className="mt-2 flex flex-col gap-3">
         {list.map((m) => {
           const prog = Math.min(cur.progress[m.id] || 0, m.target)
@@ -111,7 +115,7 @@ function Missions({ profile }) {
           const claimed = cur.claimed[m.id]
           return (
             <li key={m.id} className="border-2 border-ink p-2">
-              <p className="text-base font-extrabold leading-tight">{m.label}</p>
+              <p className="text-base font-extrabold leading-tight">{t(m.text, { n: m.target })}</p>
               <div className="mt-1 flex items-center gap-2">
                 <div className="h-3 flex-1 border-2 border-ink bg-paper">
                   <div className="h-full bg-ink" style={{ width: `${(prog / m.target) * 100}%` }} />
@@ -121,13 +125,13 @@ function Missions({ profile }) {
                 </span>
               </div>
               {claimed ? (
-                <p className="mt-1 text-sm font-extrabold">Claimed</p>
+                <p className="mt-1 text-sm font-extrabold">{t('Claimed')}</p>
               ) : done ? (
                 <button type="button" className={`${btnSmall} mt-2 bg-danger! text-paper!`} onClick={() => { play('fever'); claimMission(m.id) }}>
-                  Claim +{m.reward} coins
+                  {t('Claim +{n} coins', { n: m.reward })}
                 </button>
               ) : (
-                <p className="mt-1 text-sm font-medium">Reward: {m.reward} coins</p>
+                <p className="mt-1 text-sm font-medium">{t('Reward: {n} coins', { n: m.reward })}</p>
               )}
             </li>
           )
@@ -137,7 +141,8 @@ function Missions({ profile }) {
   )
 }
 
-export default function Menu({ profile, theme, onPlay, onNav }) {
+export default function Menu({ profile, theme, onPlay, onNav, onHelp }) {
+  const t = useT()
   const daily = getDailyStatus(profile)
   const press = (fn) => () => {
     play('click')
@@ -180,17 +185,17 @@ export default function Menu({ profile, theme, onPlay, onNav }) {
                 className="block border-b-4 border-ink px-4 py-3 text-3xl font-extrabold tracking-tight"
                 style={{ background: theme.bgs[(i + 1) % theme.bgs.length], color: theme.id === 'midnight' || theme.id === 'terminal' ? 'var(--ink)' : '#000' }}
               >
-                {mode.name}
+                {t(mode.name)}
               </span>
-              <span className="block px-4 pb-1 pt-3 text-lg font-medium leading-snug">{mode.tagline}</span>
+              <span className="block px-4 pb-1 pt-3 text-lg font-medium leading-snug">{t(mode.tagline)}</span>
               <span className="block px-4 pb-4 pt-1 text-base font-extrabold">
                 {mode.id === 'review'
-                  ? `Weak spots: ${weakList(profile).length}`
+                  ? t('Weak spots: {n}', { n: weakList(profile).length })
                   : mode.id === 'daily'
                     ? profile.challenge.date === localDateKey()
-                      ? `Today: ${profile.challenge.best} · Day streak ${profile.challenge.streak}`
-                      : `Not played today · Day streak ${profile.challenge.last ? profile.challenge.streak : 0}`
-                    : `Best: ${profile.stats.best[mode.id] || 0}`}
+                      ? t('Today: {a} · Day streak {b}', { a: profile.challenge.best, b: profile.challenge.streak })
+                      : t('Not played today · Day streak {n}', { n: profile.challenge.last ? profile.challenge.streak : 0 })
+                    : t('Best: {n}', { n: profile.stats.best[mode.id] || 0 })}
               </span>
             </button>
           ))}
@@ -204,30 +209,33 @@ export default function Menu({ profile, theme, onPlay, onNav }) {
 
         <nav aria-label="More" className="flex flex-wrap gap-3">
           <button type="button" className={btn} onClick={press(() => onNav('shop'))}>
-            Shop
+            {t('Shop')}
           </button>
           <button type="button" className={`${btn} relative`} onClick={press(() => onNav('daily'))}>
-            Daily bonus
+            {t('Daily bonus')}
             {daily.canClaim && (
               <span className="absolute -right-3 -top-3 rotate-6 border-4 border-ink bg-danger px-2 text-sm font-extrabold text-paper">
-                Ready
+                {t('Ready')}
               </span>
             )}
           </button>
           <button type="button" className={btn} onClick={press(() => onNav('learn'))}>
-            Learn
+            {t('Learn')}
           </button>
           <button type="button" className={btn} onClick={press(() => onNav('stats'))}>
-            Stats
+            {t('Stats')}
+          </button>
+          <button type="button" className={btn} onClick={press(() => onNav('board'))}>
+            {t('Leaderboard')}
           </button>
         </nav>
 
         <section aria-label="Settings" className="flex flex-wrap items-center gap-3">
-          <span className="text-lg font-extrabold">Settings</span>
+          <span className="text-lg font-extrabold">{t('Settings')}</span>
           {[
-            ['sfx', 'Sound effects'],
-            ['music', 'Music'],
-            ['haptics', 'Vibration'],
+            ['sfx', t('Sound effects')],
+            ['music', t('Music')],
+            ['haptics', t('Vibration')],
           ].map(([key, label]) => (
             <button
               key={key}
@@ -236,9 +244,15 @@ export default function Menu({ profile, theme, onPlay, onNav }) {
               onClick={() => toggleSetting(key)}
               className={`${btnSmall} ${profile.settings[key] ? 'bg-ink! text-paper!' : ''}`}
             >
-              {label}: {profile.settings[key] ? 'on' : 'off'}
+              {label}: {profile.settings[key] ? t('on') : t('off')}
             </button>
           ))}
+          <button type="button" className={btnSmall} onClick={() => setSetting('lang', profile.settings.lang === 'ro' ? 'en' : 'ro')}>
+            {t('Language')}: {profile.settings.lang === 'ro' ? 'Română' : 'English'}
+          </button>
+          <button type="button" className={btnSmall} onClick={onHelp}>
+            {t('How to play')}
+          </button>
         </section>
 
         <MusicPicker selected={profile.equipped.music} />

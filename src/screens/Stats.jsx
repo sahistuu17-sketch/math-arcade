@@ -1,6 +1,7 @@
 import { ACHIEVEMENTS } from '../data/catalog.js'
 import { MODE_LIST } from '../data/modes.js'
 import { resetProgress, useProfile, weakList } from '../state/profile.js'
+import Badge from '../ui/Badge.jsx'
 import Screen from '../ui/Screen.jsx'
 import { box, btnSmall } from '../ui/styles.js'
 
@@ -77,10 +78,15 @@ export default function Stats({ onBack }) {
                 key={a.id}
                 className={`border-4 border-ink p-3 ${unlocked ? 'bg-paper text-ink shadow-[4px_4px_0_0_var(--ink)]' : 'border-dashed opacity-60'}`}
               >
-                <p className="text-lg font-extrabold">
-                  {a.name} <span className="text-base font-medium">{unlocked ? '(unlocked)' : `(+${a.reward} coins)`}</span>
-                </p>
-                <p className="text-base font-medium">{a.desc}</p>
+                <div className="flex items-center gap-3">
+                  <Badge id={a.id} reward={a.reward} unlocked={unlocked} size={56} />
+                  <div>
+                    <p className="text-lg font-extrabold">
+                      {a.name} <span className="text-base font-medium">{unlocked ? '(unlocked)' : `(+${a.reward} coins)`}</span>
+                    </p>
+                    <p className="text-base font-medium">{a.desc}</p>
+                  </div>
+                </div>
               </li>
             )
           })}

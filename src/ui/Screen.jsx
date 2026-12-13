@@ -1,3 +1,4 @@
+import { useT } from '../i18n.js'
 import { btnSmall, tag } from './styles.js'
 
 export function CoinPill({ coins }) {
@@ -11,12 +12,13 @@ export function CoinPill({ coins }) {
 
 // Frame for the secondary screens (shop, daily bonus, stats ...)
 export default function Screen({ title, onBack, coins, children }) {
+  const t = useT()
   return (
     <div className="min-h-screen bg-tier font-sans text-ink">
       <div className="mx-auto flex max-w-5xl flex-col gap-6 px-5 py-6">
         <header className="flex items-center justify-between gap-3">
           <button type="button" onClick={onBack} className={btnSmall}>
-            Back
+            {t('Back')}
           </button>
           <h1 className="flex-1 text-3xl font-extrabold tracking-tight sm:text-4xl">{title}</h1>
           {coins !== undefined && <CoinPill coins={coins} />}
