@@ -78,6 +78,15 @@ export default function App() {
   return (
     <div style={vars} className="min-h-screen bg-tier">
       {view}
+      {screen.name !== 'game' && (
+        <a
+          href="https://sahistuu17-sketch.github.io/arcade-portal/"
+          className="fixed bottom-3 left-3 z-30 rounded-lg border-4 px-3 py-1.5 text-sm font-extrabold"
+          style={{ background: 'var(--paper)', color: 'var(--ink)', borderColor: 'var(--ink)', boxShadow: '4px 4px 0 0 var(--ink)' }}
+        >
+          ← Arcade
+        </a>
+      )}
       {showTutorial && <Tutorial lang={profile.settings.lang} onClose={closeTutorial} />}
     </div>
   )
